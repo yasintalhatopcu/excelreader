@@ -3684,6 +3684,345 @@ class ExcelGUI(tk.Tk):
             except Exception:
                 done, total = 0, 0
             self._progress_update(done, total)
+            # Aktif işler paneline de ipucunu yansıt
+            try:
+                self._tasks_update_current(done, total, self._progress_hint)
+            except Exception:
+                pass
+        except Exception:
+            pass
+
+    # ---------------- Aktif İşlemler Paneli ----------------
+    def _ensure_tasks_panel(self) -> None:
+        try:
+            if getattr(self, '_tasks_inited', False):
+                return
+            # Panel ana pencere üzerinde, üst sağ köşede konumlandırılır
+            pnl = ttk.Frame(self, style="Tasks.TFrame", padding=(8, 6, 8, 8))
+            self._tasks_panel = pnl
+            # Başlık
+            hdr = ttk.Frame(pnl)
+            hdr.pack(fill="x")
+            ttk.Label(hdr, text="Aktif İşlemler", style="TasksTitle.TLabel").pack(side="left")
+            btn_close = ttk.Button(hdr, text="✖", width=2, command=lambda: self._tasks_hide_panel())
+            btn_close.pack(side="right")
+            # İçerik
+            items = ttk.Frame(pnl)
+            items.pack(fill="both", expand=True, pady=(6, 0))
+            self._tasks_items = items
+            self._tasks = {}
+            self._task_seq = 0
+            self._tasks_panel_visible = False
+            # Basit stiller
+            try:
+                pal = getattr(self, 'palette_corp', None) if getattr(self, 'corporate_mode', False) else (getattr(self, 'palette_dark', None) if getattr(self, 'dark_mode', False) else getattr(self, 'palette_light', None))
+                if not isinstance(pal, dict):
+                    pal = {'panel': '#1f2937', 'text': '#ffffff', 'border': '#374151'}
+                if not hasattr(self, 'style'):
+                    self.style = ttk.Style()
+                self.style.configure("Tasks.TFrame", background=pal.get('panel', '#1f2937'))
+                self.style.configure("TasksTitle.TLabel", background=pal.get('panel', '#1f2937'), foreground=pal.get('text', '#ffffff'))
+            except Exception:
+                pass
+            # Başlangıçta gizli
+            try:
+                pnl.place_forget()
+            except tk.TclError:
+                pass
+            self._tasks_inited = True
+        except Exception:
+            self._tasks_inited = False
+
+    def _tasks_show_panel(self) -> None:
+        try:
+            self._ensure_tasks_panel()
+            if not getattr(self, '_tasks_panel_visible', False):
+                # Üst sağ — başlık şeridinin altına yakın konumda
+                # place ile konumlandırma; genişlik sabit, yükseklik içeriğe göre
+                try:
+                    self._tasks_panel.place(relx=1.0, x=-20, y=64, anchor='ne', width=320)
+                except tk.TclError:
+                    self._tasks_panel.place(relx=1.0, x=-20, y=64, anchor='ne')
+                self._tasks_panel_visible = True
+        except Exception:
+            pass
+
+    def _tasks_hide_panel(self) -> None:
+        try:
+            if getattr(self, '_tasks_panel_visible', False):
+                self._tasks_panel.place_forget()
+                self._tasks_panel_visible = False
+        except Exception:
+            pass
+
+    def _tasks_add(self, name: str | None = None, total: int | None = None) -> int:
+        try:
+            self._ensure_tasks_panel()
+            self._tasks_show_panel()
+            self._task_seq = int(getattr(self, '_task_seq', 0) or 0) + 1
+            tid = self._task_seq
+            row = ttk.Frame(self._tasks_items)
+            row.pack(fill="x", expand=True, pady=(4, 4))
+            lbl = ttk.Label(row, text=str(name or "İşlem"), anchor="w")
+            lbl.pack(fill="x")
+            bar = ttk.Progressbar(row, mode="determinate", maximum=int(total or 100))
+            bar.pack(fill="x", pady=(2, 0))
+            sub = ttk.Label(row, text="%0 • 0/0", anchor="w")
+            sub.pack(fill="x")
+            self._tasks[tid] = {
+                'frame': row,
+                'label': lbl,
+                'bar': bar,
+                'sub': sub,
+                'name': str(name or "İşlem"),
+                'total': int(total or 0),
+                'done': 0,
+                'hint': "",
+                'start': time.time(),
+                'done_flag': False,
+            }
+            return tid
+        except Exception:
+            return -1
+
+    def _tasks_update(self, tid: int, done: int, total: int, hint: str | None = None) -> None:
+        try:
+            t = (getattr(self, '_tasks', {}) or {}).get(tid)
+            if not isinstance(t, dict):
+                return
+            if total and (t.get('total') != int(total)):
+                t['total'] = int(total)
+                try:
+                    t['bar'].configure(maximum=int(total))
+                except Exception:
+                    pass
+            t['done'] = int(done)
+            if hint is not None:
+                t['hint'] = str(hint)
+            try:
+                t['bar']['value'] = int(done)
+            except Exception:
+                pass
+            # Metin ve ETA
+            tot = max(0, int(t.get('total') or 0))
+            dn = max(0, int(done))
+            pct = int((dn / tot) * 100) if tot else 0
+            elapsed = max(0.0, time.time() - float(t.get('start') or time.time()))
+            rate = (elapsed / dn) if dn else None
+            eta_sec = int((tot - dn) * rate) if rate else 0
+            mm = eta_sec // 60
+            ss = eta_sec % 60
+            if eta_sec >= 3600:
+                hh = eta_sec // 3600
+                rem = eta_sec % 3600
+                hmm = rem // 60
+                human_eta = f"{hh} sa {hmm} dk"
+            elif eta_sec >= 60:
+                human_eta = f"{mm} dk {ss} sn"
+            else:
+                human_eta = f"{ss} sn"
+            base = f"%{pct} • {dn}/{tot} • {mm:02d}:{ss:02d} (~{human_eta})"
+            txt = t.get('name', 'İşlem')
+            try:
+                t['label'].configure(text=txt)
+                t['sub'].configure(text=(base + (f" • {t['hint']}" if t.get('hint') else "")))
+            except Exception:
+                pass
+        except Exception:
+            pass
+
+    def _tasks_complete(self, tid: int, final_text: str | None = None) -> None:
+        try:
+            t = (getattr(self, '_tasks', {}) or {}).get(tid)
+            if not isinstance(t, dict):
+                return
+            try:
+                mx = int(t['bar']['maximum']) if t['bar']['maximum'] else 100  # type: ignore[index]
+                t['bar'].configure(maximum=mx)
+                t['bar']['value'] = mx
+            except Exception:
+                pass
+            try:
+                t['sub'].configure(text=str(final_text or "Tamamlandı"))
+            except Exception:
+                pass
+            t['done_flag'] = True
+            # Biraz bekleyip otomatik kaldır
+            def _remove():
+                try:
+                    fr = t.get('frame')
+                    if fr:
+                        fr.destroy()
+                except Exception:
+                    pass
+                try:
+                    self._tasks.pop(tid, None)
+                except Exception:
+                    pass
+                # Panelde iş kalmadıysa gizle
+                try:
+                    if not self._tasks:
+                        self._tasks_hide_panel()
+                except Exception:
+                    pass
+            try:
+                self.after(4000, _remove)
+            except tk.TclError:
+                _remove()
+        except Exception:
+            pass
+
+    # Progress altyapısını Aktif İşlemler paneline köprüle
+    def _progress_show(self, name: str | None = None):
+        try:
+            # Orijinal davranış
+            self.prg_header['value'] = 0
+            self.prg_header.grid(); self.lbl_prog.grid(); self.var_prog_text.set("")
+            try:
+                self._title_before_progress = self.title()
+            except tk.TclError:
+                self._title_before_progress = None
+            if hasattr(self, 'status_label'):
+                try:
+                    self.status_label.grid(); self.var_status.set("")
+                except tk.TclError:
+                    pass
+        except tk.TclError:
+            pass
+        # Panel task ekle
+        try:
+            tname = str(name or getattr(self, '_pending_task_name', '') or "İşlem")
+            tid = self._tasks_add(tname, 100)
+            self._current_task_id = tid
+        except Exception:
+            self._current_task_id = None
+
+    def _progress_hide(self):
+        try:
+            # Orijinali: ilerleme bileşenlerini görünür bırakıp metinleri tamamlandı yapıyoruz
+            if hasattr(self, 'prg_header'):
+                try:
+                    self.prg_header.grid()
+                except tk.TclError:
+                    pass
+            if hasattr(self, 'lbl_prog'):
+                try:
+                    self.lbl_prog.grid()
+                except tk.TclError:
+                    pass
+            self._progress_hint = ""
+            total_msg = None
+            try:
+                if hasattr(self, '_analysis_start_time') and self._analysis_start_time:
+                    _elapsed = max(0.0, time.time() - float(self._analysis_start_time))
+                    _sec = int(_elapsed)
+                    if _sec >= 3600:
+                        _hh = _sec // 3600; _rem = _sec % 3600; _mm = _rem // 60
+                        total_human = f"{_hh} sa {_mm} dk"
+                    elif _sec >= 60:
+                        _mm = _sec // 60; _ss = _sec % 60
+                        total_human = f"{_mm} dk {_ss} sn"
+                    else:
+                        total_human = f"{_sec} sn"
+                    total_msg = f"Tamamlandı — toplam süre {total_human}"
+            except Exception:
+                total_msg = None
+            try:
+                mx = 100
+                if hasattr(self, 'prg_header'):
+                    try:
+                        mx = int(self.prg_header['maximum']) if self.prg_header['maximum'] else 100  # type: ignore[index]
+                    except Exception:
+                        mx = 100
+                    self.prg_header.configure(maximum=mx); self.prg_header['value'] = mx
+                if hasattr(self, 'var_prog_text'):
+                    self.var_prog_text.set(total_msg or "Tamamlandı")
+                if hasattr(self, 'status_label'):
+                    self.var_status.set(total_msg or "Tamamlandı")
+                try:
+                    orig = getattr(self, '_title_before_progress', None)
+                    final_title = (total_msg or "Tamamlandı")
+                    if orig:
+                        final_title = f"{final_title} — {orig}"
+                    self.title(final_title)
+                except tk.TclError:
+                    pass
+                self._title_before_progress = None
+            except tk.TclError:
+                pass
+        except tk.TclError:
+            pass
+        # Paneldeki görevi tamamla
+        try:
+            tid = getattr(self, '_current_task_id', None)
+            if isinstance(tid, int) and tid > 0:
+                self._tasks_complete(tid, (total_msg or "Tamamlandı"))
+        except Exception:
+            pass
+        self._current_task_id = None
+
+    def _progress_reset(self):
+        try:
+            self._analysis_start_time = None
+            self.prg_header.configure(maximum=100)
+            self.prg_header['value'] = 0
+            self.var_prog_text.set("")
+            self._progress_hint = ""
+            if hasattr(self, 'var_status'):
+                try:
+                    self.var_status.set("")
+                except tk.TclError:
+                    pass
+            try:
+                if getattr(self, '_title_before_progress', None):
+                    self.title(self._title_before_progress)
+                self._title_before_progress = None
+            except tk.TclError:
+                pass
+        except tk.TclError:
+            pass
+
+    def _progress_update(self, done: int, total: int):
+        try:
+            self.prg_header.configure(maximum=total)
+            self.prg_header['value'] = done
+            pct = int((done / total) * 100) if total else 0
+            if not hasattr(self, '_analysis_start_time') or not self._analysis_start_time:
+                self._analysis_start_time = time.time()
+            elapsed = max(0.0, time.time() - float(self._analysis_start_time or time.time()))
+            rate = elapsed / done if done else None
+            eta_sec = int((total - done) * rate) if rate else 0
+            mm = eta_sec // 60; ss = eta_sec % 60
+            if eta_sec >= 3600:
+                hh = eta_sec // 3600; rem = eta_sec % 3600; hmm = rem // 60
+                human_eta = f"{hh} sa {hmm} dk"
+            elif eta_sec >= 60:
+                human_eta = f"{mm} dk {ss} sn"
+            else:
+                human_eta = f"{ss} sn"
+            base = f"%{pct} • {done}/{total} • {mm:02d}:{ss:02d} kaldı (~{human_eta})"
+            hint = getattr(self, '_progress_hint', '') or ''
+            if hint:
+                base = base + f" • {hint}"
+            self.var_prog_text.set(base)
+            if hasattr(self, 'var_status'):
+                try:
+                    self.var_status.set(base)
+                except tk.TclError:
+                    pass
+            try:
+                orig = getattr(self, '_title_before_progress', None)
+                if orig:
+                    self.title(f"%{pct} • {mm:02d}:{ss:02d} (~{human_eta}) — {orig}")
+            except tk.TclError:
+                pass
+        except tk.TclError:
+            pass
+        # Paneldeki görevi güncelle
+        try:
+            tid = getattr(self, '_current_task_id', None)
+            if isinstance(tid, int) and tid > 0:
+                self._tasks_update(tid, done, total, getattr(self, '_progress_hint', ''))
         except Exception:
             pass
 
