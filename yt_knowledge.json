@@ -1,0 +1,19 @@
+{
+  "built_at": 1699999999,
+  "topics": {
+    "dijital pazarlama": [
+      {"videoId": "vid1", "title": "Dijital Pazarlamada A/B Testleri", "description": "A/B testleri ile dönüşüm", "tags": ["A/B", "conversion"], "transcript_excerpt": "A/B testleri önemlidir"},
+      {"videoId": "vid2", "title": "Sosyal Kanıt Kullanımı", "description": "Sosyal kanıt ve CTA", "tags": ["social proof", "CTA"], "transcript_excerpt": "sosyal kanıt güven oluşturur"}
+    ],
+    "otomasyon": [
+      {"videoId": "vid3", "title": "CRM Otomasyon Adımları", "description": "lead scoring ve drip", "tags": ["CRM", "automation"], "transcript_excerpt": "otomasyon akışları"}
+    ],
+    "satış teknikleri": [
+      {"videoId": "vid4", "title": "İtiraz Karşılama Teknikleri", "description": "fiyat itirazı yönetimi", "tags": ["objection"], "transcript_excerpt": "itiraz yönetimi"}
+    ],
+    "ikna teknikleri": [
+      {"videoId": "vid5", "title": "Kıtlık ve Aciliyet", "description": "ikna tetikleyicileri", "tags": ["scarcity"], "transcript_excerpt": "kıtlık etkisi"}
+    ]
+  },
+  "notes": "demo"
+}

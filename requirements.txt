@@ -1,0 +1,13 @@
+pandas>=2.0.0
+openpyxl>=3.1.0
+xlrd>=2.0.1
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+pyxlsb>=1.0.10  # XLSB desteği
+odfpy>=1.4.1    # ODS/ODF desteği
+feedparser>=6.0.10  # RSS/Atom destekli canlı veri sağlayıcıları için
+msal>=1.28.0  # Microsoft Graph Device Code akışı için
+python-docx>=0.8.11  # Word (DOCX) rapor çıktısı için
+selenium>=4.14.0  # YouTube arama simülasyonu (Selenium)
+webdriver-manager>=4.0.0  # ChromeDriver otomatik indirme
+pylint>=3.0.0  # dev lint aracı

@@ -1,0 +1,65 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Excel Reader Uygulaması Çalıştır",
+			"type": "shell",
+			"command": "C:/Users/90552/AppData/Local/Python/pythoncore-3.14-64/python.exe",
+			"args": [
+				"excel_reader.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Örnek Excel Dosyası Oluştur",
+			"type": "shell",
+			"command": "C:/Users/90552/AppData/Local/Python/pythoncore-3.14-64/python.exe",
+			"args": [
+				"create_sample.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Testleri Çalıştır",
+			"type": "shell",
+			"command": "C:/Users/90552/AppData/Local/Python/pythoncore-3.14-64/python.exe",
+			"args": [
+				"test_excel_reader.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "GUI'yi Başlat",
+			"type": "shell",
+			"command": "C:/Users/90552/AppData/Local/Python/pythoncore-3.14-64/python.exe",
+			"args": [
+				"excel_gui.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "YouTube Özeti Otomasyon (Örnek)",
+			"type": "shell",
+			"command": "C:/Users/90552/AppData/Local/Python/pythoncore-3.14-64/python.exe",
+			"args": [
+				"auto_youtube_summary.py",
+				"--keywords",
+				"otomasyon, dijital pazarlama",
+				"--open-web",
+				"true",
+				"--prefer",
+				"docx"
+			],
+			"isBackground": false,
+			"group": "build"
+		}
+	]
+}

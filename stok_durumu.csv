@@ -1,0 +1,9 @@
+Ürün Kodu,Ürün Adı,Kategori,Mevcut Stok,Minimum Stok,Birim Fiyat,Tedarikçi,Durum
+LT001,Laptop,Bilgisayar,10,10,8000,TeknoA,Kritik
+MS002,Mouse,Aksesuar,96,50,150,AksesuarB,Düşük
+KB003,Klavye,Aksesuar,10,30,300,AksesuarB,Kritik
+MN004,Monitor,Aksesuar,30,15,2500,EkranC,Düşük
+SP005,Hoparlör,Aksesuar,100,25,800,SesD,Normal
+WB006,Webcam,Aksesuar,1,20,400,GörüntüE,Kritik
+HD007,Hard Disk,Depolama,90,40,500,DepolamaF,Normal
+PR008,Yazıcı,Çıktı,0,8,1200,OfisG,Kritik

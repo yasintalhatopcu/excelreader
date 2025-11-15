@@ -1,0 +1,22 @@
+{
+  "dark_mode": false,
+  "corporate_mode": false,
+  "animations": true,
+  "last_dir": "C:/Users/90552/Desktop/Lead",
+  "api_keys": {
+    "YOUTUBE_API_KEY": "AIzaSyA4_Ht1pQ5A3hvGEX7qkNyMBz065YvQ4eI",
+    "X_BEARER_TOKEN": "AAAAAAAAAAAAAAAAAAAAAPCn5QEAAAAAnuyPs2qjcun6W0DqRFK%2FDJL8E5I%3DvIMztyT9tk3NtRJuWx6pEQmZii6POb3B5JW0Fdi5Kh0BC3EVUn",
+    "TWITTER_BEARER_TOKEN": "AAAAAAAAAAAAAAAAAAAAAPCn5QEAAAAAnuyPs2qjcun6W0DqRFK%2FDJL8E5I%3DvIMztyT9tk3NtRJuWx6pEQmZii6POb3B5JW0Fdi5Kh0BC3EVUn",
+    "GOOGLE_PLACES_API_KEY": "AIzaSyBclpOthmS_OvIO_mBayEYEOF2sNSNfIg4",
+    "SERPAPI_KEY": "",
+    "BING_SEARCH_KEY": ""
+  },
+  "open_onedrive_web": true,
+  "onedrive_subfolder": "ExcelReader\\Raporlar",
+  "open_web_prefer": "docx",
+  "output_name_template_youtube": "youtube_summary_{timestamp}",
+  "docx_logo_path": null,
+  "yt_show_browser_default": false,
+  "show_onboarding": true,
+  "search_debounce_ms": 250
+}
