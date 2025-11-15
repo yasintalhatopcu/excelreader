@@ -77,6 +77,18 @@ class ExcelGUI(tk.Tk):
             self.api_keys = dict((self.settings or {}).get("api_keys", {}) or {})
         except Exception:
             self.api_keys = {}
+        # Pencere geometri ve son dosyalar kolaylığı
+        try:
+            rf = (self.settings or {}).get("recent_files", [])
+            self.recent_files = list(rf) if isinstance(rf, (list, tuple)) else []
+        except Exception:
+            self.recent_files = []
+        try:
+            geom = (self.settings or {}).get("window_geometry")
+            if isinstance(geom, str) and geom:
+                self.geometry(geom)
+        except Exception:
+            pass
         try:
             self.search_debounce_ms = int((self.settings or {}).get("search_debounce_ms", 250) or 250)
         except Exception:
@@ -677,6 +689,27 @@ class ExcelGUI(tk.Tk):
             filem.add_command(label="Müşteri Listesi Analiz Et...", command=self.on_analyze, accelerator="Ctrl+Shift+A")
             filem.add_separator()
             filem.add_command(label="📤 Uygulamayı Paylaş (OneDrive)", command=self.on_share_application, accelerator="Ctrl+Shift+P")
+            filem.add_separator()
+            # Son dosyalar alt menüsü (kolay erişim)
+            # Mevcut olmayan yolları temizle (otomatik budama)
+            try:
+                existing = [p for p in (getattr(self, 'recent_files', []) or []) if isinstance(p, str) and os.path.isfile(p)]
+                # Liste değiştiyse ayarlara yansıt
+                if existing != getattr(self, 'recent_files', []):
+                    self.recent_files = existing
+                    if isinstance(self.settings, dict):
+                        self.settings['recent_files'] = list(self.recent_files)
+                        self._save_settings()
+            except Exception:
+                pass
+            recentm = tk.Menu(filem, tearoff=False)
+            if not self.recent_files:
+                recentm.add_command(label="(Yok)", state='disabled')
+            else:
+                for p in self.recent_files[:5]:
+                    lbl = os.path.basename(p)
+                    recentm.add_command(label=lbl, command=lambda _p=p: self._quick_open(_p))
+            filem.add_cascade(label="Son Dosyalar", menu=recentm)
             filem.add_separator()
             filem.add_command(label="Çıkış", command=self._on_close, accelerator="Ctrl+Q")
 
@@ -1285,6 +1318,21 @@ class ExcelGUI(tk.Tk):
             self._progress_hide()
             return
         self.loaded_excel_path = path
+        # Son dosyalar listesine ekle ve kaydet
+        try:
+            if not hasattr(self, 'recent_files'):
+                self.recent_files = []
+            # Liste başına ekle, varsa kaldırıp öne al
+            if path in self.recent_files:
+                self.recent_files.remove(path)
+            self.recent_files.insert(0, path)
+            # İlk 10 kaydı tut (görüntülemede 5 kullanıyoruz)
+            self.recent_files = self.recent_files[:10]
+            if isinstance(self.settings, dict):
+                self.settings['recent_files'] = list(self.recent_files)
+            self._save_settings()
+        except Exception:
+            pass
         # Header'da dosya adını göster
         try:
             if hasattr(self, 'lbl_file'):
@@ -4918,6 +4966,18 @@ class ExcelGUI(tk.Tk):
                 col += 1
             except Exception:
                 pass
+        # Son dosyalar temizleme butonu (şerit üzerinde)
+        try:
+            btn_clear = ttk.Button(frm, text="🧹 Sonları Temizle", command=self._clear_recent_files)
+            btn_clear.grid(row=0, column=col, sticky='w', padx=(8,4))
+            self._header_ribbon_buttons.append(btn_clear)
+            try:
+                self._Tooltip(btn_clear, "Son dosya listesini tamamen temizle")
+            except Exception:
+                pass
+            col += 1
+        except Exception:
+            pass
         # Esneyen boşluk
         try:
             spacer = ttk.Frame(frm)
@@ -4971,6 +5031,88 @@ class ExcelGUI(tk.Tk):
                     self.status_label.configure(text=prev)
                 except Exception:
                     pass
+        except Exception:
+            pass
+
+    # -------------------------------------------------
+    # Yeni Özellik Metotları (Drag&Drop, Recent Temizleme, Ayar Uygulama)
+    # -------------------------------------------------
+    def _clear_recent_files(self) -> None:
+        """Recent (son dosyalar) listesini tamamen temizler ve menüyü günceller."""
+        try:
+            self.recent_files = []
+            if isinstance(self.settings, dict):
+                self.settings['recent_files'] = []
+            self._save_settings()
+            try:
+                self._build_menubar()
+            except Exception:
+                pass
+            self._log("Son dosyalar temizlendi.")
+            try:
+                self.var_status.set("Son dosyalar temizlendi")
+            except Exception:
+                pass
+        except Exception as e:
+            self._log(f"Son dosyalar temizlenirken hata: {e}")
+
+    def _setup_drag_and_drop(self) -> None:
+        """Excel / CSV dosyalarını pencereye sürükleyip bırakma ile açmayı etkinleştirir."""
+        # tkinterdnd2 önce denenir, yoksa tkdnd fallback; hata durumunda sessiz geç.
+        try:
+            from tkinterdnd2 import DND_FILES  # type: ignore
+            self.drop_target_register(DND_FILES)
+            self.dnd_bind('<<Drop>>', self._on_files_dropped)
+            self._log("Drag&Drop etkin (tkinterdnd2).")
+            return
+        except Exception:
+            pass
+        try:
+            self.tk.call('package', 'require', 'tkdnd')
+            self.tk.call('tkdnd::drop_target', 'register', self, 'DND_Files')
+            self.bind('<<Drop>>', self._on_files_dropped)
+            self._log("Drag&Drop etkin (tkdnd).")
+        except Exception:
+            self._log("Drag&Drop destek kütüphanesi bulunamadı; özellik pasif kaldı.")
+
+    def _on_files_dropped(self, event) -> None:
+        """Düşürülen dosya yollarını parse edip ilk uygun Excel/CSV'yi açar."""
+        try:
+            raw = getattr(event, 'data', '') or ''
+            import re, os
+            parts = re.findall(r'\{[^}]+\}|[^\s]+', raw)
+            paths = []
+            for p in parts:
+                p = p.strip()
+                if p.startswith('{') and p.endswith('}'):
+                    p = p[1:-1]
+                if p:
+                    paths.append(p)
+            for p in paths:
+                if os.path.isfile(p) and p.lower().endswith(('.xlsx', '.xls', '.csv')):
+                    self._quick_open(p)
+                    break
+        except Exception as e:
+            self._log(f"Drop parse hata: {e}")
+
+    def _apply_imported_settings(self) -> None:
+        """İçeri aktarılan ayarları temel görsel moda uygular."""
+        s = self.settings if isinstance(self.settings, dict) else {}
+        try:
+            self._set_dark_mode(bool(s.get('dark_mode', False)))
+        except Exception:
+            pass
+        try:
+            self._set_corporate_mode(bool(s.get('corporate_mode', False)))
+        except Exception:
+            pass
+        try:
+            self._set_simple_mode(bool(s.get('simple_mode', False)))
+        except Exception:
+            pass
+        # Menü renklerini yeniden uygula
+        try:
+            self._apply_menu_colors(bool(s.get('dark_mode', False)))
         except Exception:
             pass
 
@@ -5623,7 +5765,15 @@ class ExcelGUI(tk.Tk):
             "search_debounce_ms": int(getattr(self, 'search_debounce_ms', 250) or 250),
             # Arama kapsamı
             "search_columns": sorted(list(getattr(self, 'search_columns', []) or [])),
+            # Kolaylık ayarları
+            "window_geometry": None,
+            "recent_files": list(getattr(self, 'recent_files', []) or []),
         }
+        # Geometriyi güvenli al (bazı platformlarda TclError atabilir)
+        try:
+            data["window_geometry"] = str(self.geometry())
+        except Exception:
+            data["window_geometry"] = (self.settings or {}).get("window_geometry") if isinstance(self.settings, dict) else None
         try:
             self.settings_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         except OSError:
@@ -5785,6 +5935,11 @@ class ExcelGUI(tk.Tk):
         try:
             if hasattr(self, '_on_toggle_autoplay_options'):
                 self._on_toggle_autoplay_options()
+                # Drag & Drop kur (opsiyonel kütüphane varsa)
+                try:
+                    self._setup_drag_and_drop()
+                except Exception:
+                    pass
             if hasattr(self, '_on_toggle_show_browser'):
                 self._on_toggle_show_browser()
         except Exception:
@@ -6240,8 +6395,54 @@ class ExcelGUI(tk.Tk):
                 pass
             win.destroy()
 
+        def on_export():
+            path = filedialog.asksaveasfilename(title="Ayarları Dışa Aktar", defaultextension=".json", filetypes=[("JSON","*.json")])
+            if not path:
+                return
+            try:
+                payload = {}
+                if isinstance(self.settings, dict):
+                    payload.update(self.settings)
+                if isinstance(getattr(self, 'api_keys', None), dict):
+                    payload['api_keys'] = self.api_keys
+                from pathlib import Path as _P
+                _P(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+                self._log(f"Ayarlar dışa aktarıldı: {path}")
+                messagebox.showinfo("Bilgi", "Ayarlar dışa aktarıldı.")
+            except Exception as e:
+                messagebox.showerror("Hata", f"Dışa aktarma başarısız: {e}")
+
+        def on_import():
+            path = filedialog.askopenfilename(title="Ayarları İçeri Aktar", filetypes=[("JSON","*.json")])
+            if not path:
+                return
+            try:
+                from pathlib import Path as _P
+                data = json.loads(_P(path).read_text(encoding='utf-8'))
+                if not isinstance(data, dict):
+                    raise ValueError("Geçersiz içerik")
+                if 'api_keys' in data and isinstance(data['api_keys'], dict):
+                    self.api_keys = data['api_keys']
+                if not isinstance(self.settings, dict):
+                    self.settings = {}
+                for k,v in data.items():
+                    if k == 'api_keys':
+                        continue
+                    self.settings[k] = v
+                try:
+                    self._apply_imported_settings()
+                except Exception:
+                    pass
+                self._save_settings()
+                self._log(f"Ayarlar içeri aktarıldı: {path}")
+                messagebox.showinfo("Bilgi", "Ayarlar içeri aktarıldı. Bazı değişiklikler için yeniden başlat gerekebilir.")
+            except Exception as e:
+                messagebox.showerror("Hata", f"İçeri aktarma başarısız: {e}")
+
         ttk.Button(btns, text="Kapat", command=win.destroy).grid(row=0, column=0)
         ttk.Button(btns, text="Kaydet", command=on_save, style="Accent.TButton").grid(row=0, column=1, padx=(6,0))
+        ttk.Button(btns, text="Dışa Aktar", command=on_export).grid(row=0, column=2, padx=(12,0))
+        ttk.Button(btns, text="İçeri Aktar", command=on_import).grid(row=0, column=3, padx=(6,0))
 
     def _on_close(self) -> None:
         self._stop_spinner()
@@ -6437,3 +6638,11 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# -------------------------------------------------
+# Ek Yardımcı Metotlar (Yeni Özellikler) - Dosya Sonuna Eklendi
+# -------------------------------------------------
+def _dummy_reference():
+    """Bu fonksiyon sadece yeni özelliklerin eklenme konumunu işaretlemek için bırakıldı."""
+    return None
+
