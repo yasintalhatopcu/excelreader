@@ -5073,7 +5073,11 @@ class ExcelGUI(tk.Tk):
         """Excel / CSV dosyalarını pencereye sürükleyip bırakma ile açmayı etkinleştirir."""
         # tkinterdnd2 önce denenir, yoksa tkdnd fallback; hata durumunda sessiz geç.
         try:
-            from tkinterdnd2 import DND_FILES  # type: ignore
+            import importlib
+            _mod = importlib.import_module('tkinterdnd2')
+            DND_FILES = getattr(_mod, 'DND_FILES', None)
+            if DND_FILES is None:
+                raise AttributeError("DND_FILES not found")
             self.drop_target_register(DND_FILES)
             self.dnd_bind('<<Drop>>', self._on_files_dropped)
             self._log("Drag&Drop etkin (tkinterdnd2).")
@@ -5708,13 +5712,15 @@ class ExcelGUI(tk.Tk):
             b.bind("<Leave>", lambda e, w=b: self._on_button_leave(w))
 
     def _on_button_hover(self, btn: ttk.Button):
-        if not self.animations_enabled:
+        if not getattr(self, 'animations_enabled', True):
             return
-        pal = self.palette_dark if self.dark_mode else self.palette_light
+        pal = getattr(self, 'palette_dark', None) if getattr(self, 'dark_mode', False) else getattr(self, 'palette_light', None)
+        if not isinstance(pal, dict):
+            pal = {'accent_hover': '#6aa8f0', 'text': '#ffffff', 'border': '#3a3a3a'}
         try:
             btn.configure(cursor="hand2")
             # Geçici stil (örn. highlight)
-            self.style.configure("Hover.TButton", background=pal["accent_hover"], foreground=pal["text"], bordercolor=pal["border"])
+            self.style.configure("Hover.TButton", background=pal.get("accent_hover", "#6aa8f0"), foreground=pal.get("text", "#ffffff"), bordercolor=pal.get("border", "#3a3a3a"))
             btn.configure(style="Hover.TButton")
         except tk.TclError:
             pass
