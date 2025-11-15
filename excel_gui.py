@@ -1308,6 +1308,7 @@ class ExcelGUI(tk.Tk):
     # Event handlers
     def on_load_excel(self) -> None:
         # İlerleme/ETA gösterimi (dosya okuma + sayfaları listeleme)
+        self._pending_task_name = "Excel Yükleme"
         self._progress_show()
         self._progress_reset()
         try:
@@ -1406,6 +1407,7 @@ class ExcelGUI(tk.Tk):
             return
         sheet = self.lst_sheets.get(idxs[0])
         # İlerleme çubuğunu hazırla
+        self._pending_task_name = "Önizleme"
         self._progress_show()
         self._progress_reset()
         try:
@@ -1959,6 +1961,7 @@ class ExcelGUI(tk.Tk):
         if not out:
             return
         # İlerleme/ETA: basit gösterim
+        self._pending_task_name = "CSV Dışa Aktarım"
         self._progress_show()
         self._progress_reset()
         self._progress_set_hint("CSV kaydediliyor…")
@@ -2124,6 +2127,7 @@ class ExcelGUI(tk.Tk):
         # Analizi arka planda çalıştır ve ilerlemeyi başlıkta göster
         self._set_busy(True, "Analiz yapılıyor...")
         self._analysis_start_time = time.time()
+        self._pending_task_name = "Müşteri Analizi"
         self._progress_show()
         self._progress_reset()
         # Analiz başlangıcı: kayıtlar işleniyor ipucunu göster
@@ -2192,6 +2196,7 @@ class ExcelGUI(tk.Tk):
             return
 
         self._set_busy(True, "YouTube özet oluşturuluyor...")
+        self._pending_task_name = "YouTube Özeti"
         self._progress_show()
         self._progress_reset()
         # İptal işareti oluştur ve UI'yi güncelle
@@ -3418,6 +3423,7 @@ class ExcelGUI(tk.Tk):
         zip_path = os.path.join(target_dir, f"excelreader_app_{stamp}.zip")
 
         # Paketleme (dosya sayısına göre ilerleme/ETA)
+        self._pending_task_name = "Paketleme/Paylaşım"
         self._progress_show()
         self._progress_reset()
         self._progress_set_hint("Paketleniyor…")
