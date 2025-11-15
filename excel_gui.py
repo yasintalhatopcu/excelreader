@@ -77,6 +77,19 @@ class ExcelGUI(tk.Tk):
             self.api_keys = dict((self.settings or {}).get("api_keys", {}) or {})
         except Exception:
             self.api_keys = {}
+        # Tema ve davranış bayraklarını çok erken başlat (init sırasında kullanılacak)
+        try:
+            self.dark_mode = bool((self.settings or {}).get("dark_mode", False))
+        except Exception:
+            self.dark_mode = False
+        try:
+            self.corporate_mode = bool((self.settings or {}).get("corporate_mode", False))
+        except Exception:
+            self.corporate_mode = False
+        try:
+            self.animations_enabled = bool((self.settings or {}).get("animations", True))
+        except Exception:
+            self.animations_enabled = True
         # Pencere geometri ve son dosyalar kolaylığı
         try:
             rf = (self.settings or {}).get("recent_files", [])
@@ -5874,7 +5887,8 @@ class ExcelGUI(tk.Tk):
             if hasattr(self, 'var_menu_anim'):
                 self.var_menu_anim.set(self.animations_enabled)
             if hasattr(self, 'var_menu_simple'):
-                self.var_menu_simple.set(bool(getattr(self, 'simple_mode', False)))
+                _simple_val = bool(getattr(self, 'simple_mode', False))
+                self.var_menu_simple.set(_simple_val)
             # Tema/stil uygula
             try:
                 self._set_dark_mode(self.dark_mode)
@@ -6112,7 +6126,8 @@ class ExcelGUI(tk.Tk):
             if hasattr(self, 'var_menu_anim'):
                 self.var_menu_anim.set(self.animations_enabled)
             if hasattr(self, 'var_menu_simple'):
-                self.var_menu_simple.set(bool(getattr(self, 'simple_mode', False)))
+                _simple_val = bool(getattr(self, 'simple_mode', False))
+                self.var_menu_simple.set(_simple_val)
             try:
                 self._set_dark_mode(self.dark_mode)
                 self._set_corporate_mode(self.corporate_mode)
